@@ -9,6 +9,28 @@ case "$(basename "$0")" in
     *)       tool=clang ;;
 esac
 sdk="${XROS_SDK:?env.sh sets XROS_SDK}"
+
+# A recipe whose build compiles tools to run on the build machine sets
+# SHIM_HOST_UNMARKED=1: a compile that says nothing of iOS (no iOS
+# sysroot, target or minimum version) is then one of those, for the Mac.
+if [ "${SHIM_HOST_UNMARKED:-0}" = 1 ] ; then
+    ios=0
+    prev=""
+    for a in "$@" ; do
+        case "$prev" in
+            -isysroot) case "$a" in *MacOSX*) ;; *) ios=1 ;; esac ;;
+            -target)   case "$a" in *ios*|*xros*|*tvos*) ios=1 ;; esac ;;
+        esac
+        case "$a" in
+            -miphoneos-version-min=*|-mios-version-min=*|-mtargetos=*|-mappletvos-version-min=*|-mtvos-version-min=*) ios=1 ;;
+            --target=*ios*|--target=*xros*|-isysroot/*iPhoneOS*|-isysroot/*XROS*) ios=1 ;;
+        esac
+        prev="$a"
+    done
+    if [ $ios = 0 ] ; then
+        exec env -u SDKROOT -u IPHONEOS_DEPLOYMENT_TARGET "$XCRUN_REAL" -sdk macosx "$tool" "$@"
+    fi
+fi
 args=()
 while [ $# -gt 0 ] ; do
     a="$1" ; shift
@@ -25,4 +47,9 @@ while [ $# -gt 0 ] ; do
     [ -n "${IOS_SDK_REAL:-}" ] && a="${a//$IOS_SDK_REAL/$sdk}"
     args+=("$a")
 done
-exec "$XCRUN_REAL" -sdk xros "$tool" -target "arm64-apple-xros${XROS_MIN:-26.0}" "${args[@]}"
+# Today's SDKs define TARGET_OS_MAC in every C header, which old bundled
+# zlib and libpng take for classic Mac OS: zlib then defines fdopen away
+# unless it is a macro already, and libpng includes <fp.h>.
+here="$(cd "$(dirname "$(readlink "$0" || echo "$0")")" && pwd)"
+exec "$XCRUN_REAL" -sdk xros "$tool" -target "arm64-apple-xros${XROS_MIN:-26.0}" \
+    -Dfdopen=fdopen -idirafter "$here/include" "${args[@]}"

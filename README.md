@@ -43,6 +43,8 @@ toolchain that turns that iOS build into a visionOS one.
   visionOS dylib.
 - `patches/<core>.patch` (optional): applied before the recipe, for a core
   whose iOS build needs a change for visionOS.
+- `excluded.txt`: iOS cores not built here, and why (most need OpenGL ES,
+  which visionOS does not have).
 - `scripts/build-core.sh <core>`: fetches the pinned commit, runs the recipe,
   checks the result and writes the two zips to `out/`.
 - `scripts/publish.sh out`: uploads `out/` to both releases.
@@ -62,6 +64,10 @@ toolchain that turns that iOS build into a visionOS one.
 Cores with no iOS job in libretro's GitLab (scummvm, azahar, hatari,
 hatari2014, emuscv, snes9x2005, vice_xcbm2, vice_xcbm5x0) have recipes
 written by hand; check `git diff recipes/` after regenerating.
+
+A recipe whose build compiles and runs its own tools (MAME, Hatari, ...)
+sets `SHIM_HOST_UNMARKED=1`: a compile with no iOS sysroot, target or
+minimum-version flag is then built for the Mac instead.
 
 ## Adding a core
 

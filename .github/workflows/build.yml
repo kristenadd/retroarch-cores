@@ -56,6 +56,7 @@ jobs:
             xcodebuild -downloadPlatform visionOS
           fi
           xcrun --sdk xros --show-sdk-version
+          brew install make gnu-sed coreutils
       - name: Rust nightly
         if: ${{ hashFiles(format('recipes/{0}.sh', matrix.core)) != '' }}
         run: |

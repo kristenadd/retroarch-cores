@@ -1,0 +1,21 @@
+# Cores libretro builds for iOS that are not built here, and why.
+# visionOS has no OpenGL ES, and RetroArch's visionOS port has no Vulkan yet.
+3dengine           OpenGL only
+boom3              OpenGL only
+craft              OpenGL only
+flycast            OpenGL only (links GLKit)
+mednafen_psx_hw    the hardware renderer variant of mednafen_psx: OpenGL
+mupen64plus_next   OpenGL (glsm)
+nuance             OpenGL only
+parallel_dc        OpenGL only
+vecx               OpenGL only
+vircon32           OpenGL only
+yabasanshiro       OpenGL only
+armsx2             GPU renderer; its CI builds a dependency set first
+azahar             GPU renderer (OpenGL or Vulkan)
+cemu               GPU renderer; its CI builds vcpkg dependencies first
+dolphin            GPU renderer (OpenGL or Vulkan)
+pcee2              GPU renderer; its CI builds a dependency set first
+easyrpg            its CI builds a dependency set (ICU and others) first
+hatarib            its makefile runs a nested CMake build for arm64 and x86_64
+doukutsu_rs        the "open" crate does not compile for visionOS

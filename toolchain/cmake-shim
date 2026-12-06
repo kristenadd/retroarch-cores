@@ -1,0 +1,15 @@
+#!/bin/bash
+# cmake for a core whose own iOS build runs CMake: an iOS system name,
+# sysroot or deployment target becomes visionOS's.
+set -u
+args=()
+for a in "$@" ; do
+    case "$a" in
+        -DCMAKE_SYSTEM_NAME=iOS|-DCMAKE_SYSTEM_NAME:STRING=iOS) a=-DCMAKE_SYSTEM_NAME=visionOS ;;
+        -DCMAKE_OSX_SYSROOT=*) a="-DCMAKE_OSX_SYSROOT=$XROS_SDK" ;;
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=*) a="-DCMAKE_OSX_DEPLOYMENT_TARGET=${XROS_MIN:-26.0}" ;;
+        -DCMAKE_OSX_ARCHITECTURES=*) a=-DCMAKE_OSX_ARCHITECTURES=arm64 ;;
+    esac
+    args+=("$a")
+done
+exec "$CMAKE_REAL" "${args[@]}"

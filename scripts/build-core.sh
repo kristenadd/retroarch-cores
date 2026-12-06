@@ -41,7 +41,8 @@ git -C "$src" fetch -q --depth 1 origin "$ref"
 git -C "$src" checkout -q --force FETCH_HEAD
 git -C "$src" clean -qffdx
 git -C "$src" submodule update -q --init --recursive --depth 1 ||
-    git -C "$src" submodule update -q --init --recursive
+    git -C "$src" submodule update -q --init --recursive ||
+    echo "warning: not every submodule of $name could be fetched" >&2
 
 if [ -f "$ROOT/patches/$name.patch" ] ; then
     git -C "$src" apply "$ROOT/patches/$name.patch"
@@ -51,8 +52,19 @@ fi
 # SDK only as visionOS, and IOS=ON keeps a core's iOS branches.
 visionos_cmake() {
     local build="build/visionos" flags="${CMAKE_ADDL_COMP_FLAGS:--DIOS}"
-    local -a core_args
-    eval "core_args=(${CORE_ARGS:-})"
+    local -a given core_args=()
+    local skip=0 a
+    eval "given=(${CORE_ARGS:-})"
+    # an iOS toolchain file of the core's own (ios-cmake) would undo the
+    # visionOS settings below; it goes, with the options it reads
+    for a in ${given[@]+"${given[@]}"} ; do
+        if [ $skip = 1 ] ; then skip=0 ; continue ; fi
+        case "$a" in
+            --toolchain|-DCMAKE_TOOLCHAIN_FILE) skip=1 ; continue ;;
+            --toolchain=*|-DCMAKE_TOOLCHAIN_FILE=*|-DPLATFORM=*|-DDEPLOYMENT_TARGET=*) continue ;;
+        esac
+        core_args+=("$a")
+    done
     cmake -G "Unix Makefiles" \
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \

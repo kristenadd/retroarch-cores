@@ -1,0 +1,13 @@
+diff --git a/deps/libz/zconf.h b/deps/libz/zconf.h
+index 158a63b..f0457c2 100644
+--- a/deps/libz/zconf.h
++++ b/deps/libz/zconf.h
+@@ -212,7 +212,7 @@
+ #   define FAR
+ #endif
+ 
+-#if !defined(MACOS) && !defined(TARGET_OS_MAC)
++#if !defined(MACOS)
+ typedef unsigned char  Byte;  /* 8 bits */
+ #endif
+ typedef unsigned int   uInt;  /* 16 bits or more */

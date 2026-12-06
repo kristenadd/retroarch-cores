@@ -25,6 +25,7 @@ idx.each do |path, br, url|
     chain = []
     vars = {}
     script = nil
+    before = nil
     seen = {}
     walk = lambda do |j|
       return if seen[j]; seen[j] = true
@@ -38,6 +39,7 @@ idx.each do |path, br, url|
       if jd.is_a?(Hash)
         vars.merge!(jd['variables']) if jd['variables'].is_a?(Hash)
         script = jd['script'] if jd['script']
+        before = jd['before_script'] if jd['before_script']
       end
     end
     walk.call(job)
@@ -48,7 +50,7 @@ idx.each do |path, br, url|
     mats.each do |m|
       vv = v.merge(m.transform_values { |x| x.is_a?(Array) ? x.first.to_s : x.to_s })
       puts JSON.generate({ "project" => path, "branch" => br, "url" => url, "job" => job,
-                           "kind" => kind, "vars" => vv, "script" => script })
+                           "kind" => kind, "vars" => vv, "script" => script, "before" => before })
     end
     next
     puts JSON.generate({ 'project' => path, 'branch' => br, 'url' => url, 'job' => job,
