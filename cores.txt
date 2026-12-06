@@ -156,7 +156,7 @@ rustynes                     https://git.libretro.com/libretro/RustyNES.git     
 same_cdi                     https://git.libretro.com/libretro/same_cdi.git                 5c1e80d85b26d0ef91ab279a290a5dd07a2dc0ef  make
 sameboy                      https://git.libretro.com/libretro/SameBoy.git                  90e2899574b7b63c59dce8a7276783426d52a068  make
 sameduck                     https://git.libretro.com/libretro/SameDuck.git                 040e19c379f00dae10afe0eb0c1b2b019b985bbe  make
-scummvm                      https://github.com/scummvm/scummvm.git                         ccfd682ea2c483a5fdfd3914481f848a1d98f061  make
+scummvm                      https://github.com/scummvm/scummvm.git                         9d9b9e93108a276c551aeffa390169ccc5148e15  make
 skyemu                       https://git.libretro.com/libretro/skyemu.git                   adacd0788964ed89f5c43dcbc1f3cc26deec996c  cmake
 smsplus                      https://git.libretro.com/libretro/smsplus-gx.git               ebb3fe198834b655162aed6a58cba270ff3de508  make
 snes9x                       https://git.libretro.com/libretro/snes9x.git                   f79edacc82d318420d463403b02bd7f4c2582566  make
