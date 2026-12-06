@@ -71,9 +71,11 @@ visionos_cmake() {
 }
 
 # The Rust iOS template: aarch64-apple-visionos is a tier 3 target, so
-# the standard library is built too.
+# the standard library is built too. Without the shims or SDKROOT: cargo
+# links build scripts for the Mac, and finds the xrOS SDK for the target.
 visionos_cargo() {
-    SDKROOT="$XROS_SDK" XROS_DEPLOYMENT_TARGET="$XROS_MIN" \
+    env -u SDKROOT -u CC -u CXX PATH="$PATH_BEFORE_SHIMS" \
+        XROS_DEPLOYMENT_TARGET="$XROS_MIN" \
         cargo +nightly build --release \
         -Z build-std=std,panic_abort --target aarch64-apple-visionos
 }
@@ -81,8 +83,11 @@ visionos_cargo() {
 (
     cd "$src"
     export CORENAME="$name" NUMPROC="$JOBS" WORK
+    # what GitLab defines for a job, which some recipes use
+    export CI_PROJECT_DIR="$src" CI_COMMIT_REF_SLUG=visionos
+    export PATH_BEFORE_SHIMS="$PATH"
     source "$ROOT/toolchain/env.sh"
-    set -x
+    set +u -x
     source "$recipe"
 )
 
