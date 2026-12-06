@@ -1,0 +1,6 @@
+# name             repository                                      ref (full commit)                          makefile
+2048               https://github.com/libretro/libretro-2048       39333f7b13dc4daea7c151d9c38d22b961246343  Makefile.libretro
+gambatte           https://github.com/libretro/gambatte-libretro   b14881d382d251c75dcf465ccc9e0f1e1bb39ca9  Makefile.libretro
+snes9x             https://github.com/libretro/snes9x              f79edacc82d318420d463403b02bd7f4c2582566  libretro/Makefile
+genesis_plus_gx    https://github.com/libretro/Genesis-Plus-GX     51348f65738b0c75f4b8b4488fbc67645e3769af  Makefile.libretro
+fceumm             https://github.com/libretro/libretro-fceumm     fb919fb6fa881aaa6279b765d480220579e5c606  Makefile.libretro

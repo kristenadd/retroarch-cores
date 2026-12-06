@@ -1,0 +1,79 @@
+name: visionOS cores
+
+# Builds every core in cores.txt for visionOS and publishes them as the
+# assets of two releases: the rolling "visionos-cores-latest" (what
+# RetroArch's update-cores.sh downloads) and a dated "visionos-cores-YYYYMMDD"
+# that an App Store build can pin.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - cores.txt
+      - patches/**
+      - scripts/**
+      - tools/**
+      - .github/workflows/build.yml
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: visionos-cores
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      cores: ${{ steps.list.outputs.cores }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          cores=$(awk '!/^#/ && NF { printf "%s\"%s\"", (n++ ? "," : ""), $1 }' cores.txt)
+          echo "cores=[$cores]" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: list
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ${{ fromJSON(needs.list.outputs.cores) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: visionOS SDK
+        run: |
+          xcodebuild -version
+          if ! xcrun --sdk xros --show-sdk-path >/dev/null 2>&1 ; then
+            xcodebuild -downloadPlatform visionOS
+          fi
+          xcrun --sdk xros --show-sdk-version
+      - name: Build ${{ matrix.core }}
+        run: scripts/build-core.sh "${{ matrix.core }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-${{ matrix.core }}
+          path: out/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: core-*
+          merge-multiple: true
+      - name: Publish
+        run: scripts/publish.sh out

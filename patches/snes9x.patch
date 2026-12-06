@@ -1,0 +1,30 @@
+diff --git a/libretro/Makefile b/libretro/Makefile
+index bcf89b9..0f0a2b6 100644
+--- a/libretro/Makefile
++++ b/libretro/Makefile
+@@ -270,6 +270,25 @@ else ifeq ($(platform), tvos-arm64)
+    CXXFLAGS += $(MINVERSION)
+    LDFLAGS  += $(MINVERSION)
+ 
++# visionOS
++else ifeq ($(platform), visionos-arm64)
++   CFLAGS += $(LTO)
++   CXXFLAGS += -std=c++11 $(LTO)
++   LDFLAGS += $(LTO)
++   TARGET := $(TARGET_NAME)_libretro_visionos.dylib
++   fpic := -fPIC
++   SHARED := -dynamiclib
++   ifeq ($(IOSSDK),)
++      IOSSDK := $(shell xcodebuild -version -sdk xros Path)
++   endif
++   CXXFLAGS += -DIOS
++   CXXFLAGS += -DARM
++   CC = cc -arch arm64 -isysroot $(IOSSDK) -mtargetos=xros26.0
++   CXX = c++ -arch arm64 -isysroot $(IOSSDK) -mtargetos=xros26.0
++   CFLAGS   += $(MINVERSION)
++   CXXFLAGS += $(MINVERSION)
++   LDFLAGS  += $(MINVERSION)
++
+ # Theos
+ else ifeq ($(platform), theos_ios)
+    CFLAGS += $(LTO)
