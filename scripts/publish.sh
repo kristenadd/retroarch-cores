@@ -21,13 +21,30 @@ assets=("$dir"/*.zip "$dir/index.txt")
 cores=$(wc -l < "$dir/index.txt" | tr -d ' ')
 notes="visionOS 26 builds of $cores libretro cores for RetroArch, from cores.txt at $(git rev-parse --short HEAD)."
 
+# One asset at a time, waiting out GitHub's secondary rate limit, which a
+# few hundred uploads at once run into.
+upload() {
+    local tag="$1" a try
+    shift
+    for a in "$@" ; do
+        for try in 1 2 3 4 5 6 ; do
+            if gh release upload "$tag" --clobber "$a" ; then
+                break
+            fi
+            [ $try = 6 ] && { echo "error: could not upload $a" >&2 ; return 1 ; }
+            sleep $((30 * try))
+        done
+        sleep 1
+    done
+}
+
 latest=visionos-cores-latest
 if ! gh release view "$latest" >/dev/null 2>&1 ; then
     gh release create "$latest" --prerelease --title "visionOS cores (latest)" --notes "$notes"
 else
     gh release edit "$latest" --notes "$notes"
 fi
-gh release upload "$latest" --clobber "${assets[@]}"
+upload "$latest" "${assets[@]}"
 
 # Drop assets of cores no longer built.
 keep=$(for a in "${assets[@]}" ; do basename "$a" ; done)
@@ -39,8 +56,7 @@ done
 
 dated="visionos-cores-$(date -u +%Y%m%d)"
 if ! gh release view "$dated" >/dev/null 2>&1 ; then
-    gh release create "$dated" --prerelease --title "visionOS cores $(date -u +%Y-%m-%d)" --notes "$notes" "${assets[@]}"
-else
-    gh release upload "$dated" --clobber "${assets[@]}"
+    gh release create "$dated" --prerelease --title "visionOS cores $(date -u +%Y-%m-%d)" --notes "$notes"
 fi
+upload "$dated" "${assets[@]}"
 echo "published $cores cores to $latest and $dated"

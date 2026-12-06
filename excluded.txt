@@ -19,3 +19,11 @@ pcee2              GPU renderer; its CI builds a dependency set first
 easyrpg            its CI builds a dependency set (ICU and others) first
 hatarib            its makefile runs a nested CMake build for arm64 and x86_64
 doukutsu_rs        the "open" crate does not compile for visionOS
+play               GPU renderer (OpenGL)
+ppsspp             GPU renderer (OpenGL or Vulkan)
+rust_dos           the "midir" crate has no visionOS backend
+mame               bx, genie and its Lua do not know visionOS yet (mame2003 and others build)
+hbmame             bx does not know visionOS yet
+mame2010           does not build with today's libretro-common (path_default_slash)
+mame2016           its genie build tool calls system()
+uzdoom             packs its game data with a tool built for the target
