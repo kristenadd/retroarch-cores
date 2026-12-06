@@ -12,6 +12,8 @@ on:
     paths:
       - cores.txt
       - patches/**
+      - recipes/**
+      - toolchain/**
       - scripts/**
       - tools/**
       - .github/workflows/build.yml
@@ -40,6 +42,7 @@ jobs:
   build:
     needs: list
     runs-on: macos-26
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +56,12 @@ jobs:
             xcodebuild -downloadPlatform visionOS
           fi
           xcrun --sdk xros --show-sdk-version
+      - name: Rust nightly
+        if: ${{ hashFiles(format('recipes/{0}.sh', matrix.core)) != '' }}
+        run: |
+          if grep -q visionos_cargo "recipes/${{ matrix.core }}.sh" ; then
+            rustup toolchain install nightly --profile minimal --component rust-src
+          fi
       - name: Build ${{ matrix.core }}
         run: scripts/build-core.sh "${{ matrix.core }}"
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,28 @@
+#!/bin/bash
+# A compiler that takes an iOS build's arguments and compiles for visionOS:
+# the iOS SDK, target and minimum-version flags give way to the xrOS SDK
+# and XROS_MIN. Installed under the names a core's iOS recipe calls
+# (clang, cc, gcc and their C++ twins); see env.sh.
+set -u
+case "$(basename "$0")" in
+    *++|c++) tool=clang++ ;;
+    *)       tool=clang ;;
+esac
+sdk="${XROS_SDK:?env.sh sets XROS_SDK}"
+args=()
+while [ $# -gt 0 ] ; do
+    a="$1" ; shift
+    case "$a" in
+        -target)             shift ; continue ;;
+        -arch)               shift ; args+=(-arch arm64) ; continue ;;
+        -isysroot)           shift ; args+=(-isysroot "$sdk") ; continue ;;
+        --target=*|-target=*) continue ;;
+        -miphoneos-version-min=*|-mios-version-min=*|-mios-simulator-version-min=*) continue ;;
+        -mappletvos-version-min=*|-mtvos-version-min=*|-mtargetos=*) continue ;;
+        -Wl,-ios_version_min,*|-Wl,-iphoneos_version_min,*|-Wl,-platform_version,*) continue ;;
+        -isysroot*)          args+=(-isysroot "$sdk") ; continue ;;
+    esac
+    [ -n "${IOS_SDK_REAL:-}" ] && a="${a//$IOS_SDK_REAL/$sdk}"
+    args+=("$a")
+done
+exec "$XCRUN_REAL" -sdk xros "$tool" -target "arm64-apple-xros${XROS_MIN:-26.0}" "${args[@]}"

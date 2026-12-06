@@ -1,6 +1,6 @@
 # retroarch-cores
 
-libretro cores built for **visionOS 26** (arm64), for a native visionOS build of
+Every iOS libretro core built for **visionOS 26** (arm64), for a native visionOS build of
 RetroArch. libretro's buildbot has no visionOS builds, so this repository
 makes them and publishes them as GitHub release assets.
 
@@ -28,32 +28,52 @@ frameworks, so they are not signed here.
 
 ## How it works
 
-- `cores.txt`: each core's name, git repository, pinned commit and Makefile.
-- `patches/<core>.patch`: adds `platform=visionos-arm64` to a core's
-  Makefile, until the core accepts it upstream. A core whose Makefile
-  already has the platform needs no patch.
-- `scripts/build-core.sh <core>`: fetches the pinned commit, applies the
-  patch, runs `make platform=visionos-arm64`, checks the result and writes
-  the two zips to `out/`.
+Every core libretro's buildbot ships for iOS (`tools/ios-cores.txt`) is built
+here with its own iOS recipe, the one libretro's GitLab CI runs, and a
+toolchain that turns that iOS build into a visionOS one.
+
+- `cores.txt`: each core's name, git repository and pinned commit.
+- `recipes/<core>.sh`: the core's iOS CI job written out: its variables and
+  its script (most are `make platform=ios-arm64`). CMake jobs call
+  `visionos_cmake`, Rust jobs `visionos_cargo`.
+- `toolchain/`: `clang`, `cc`, `gcc` (and C++), `xcrun` and `xcodebuild`
+  stand-ins put first on `PATH`. They answer for the iOS SDK with the xrOS
+  one and replace any iOS target or minimum-version flag with
+  `-target arm64-apple-xros26.0`, so an unmodified iOS build produces a
+  visionOS dylib.
+- `patches/<core>.patch` (optional): applied before the recipe, for a core
+  whose iOS build needs a change for visionOS.
+- `scripts/build-core.sh <core>`: fetches the pinned commit, runs the recipe,
+  checks the result and writes the two zips to `out/`.
 - `scripts/publish.sh out`: uploads `out/` to both releases.
 - `.github/workflows/build.yml`: builds every core in parallel on macOS and
-  publishes. It runs on changes to `main`, weekly, and by hand
+  publishes what built. It runs on changes to `main`, weekly, and by hand
   (`gh workflow run build.yml`).
+
+## Updating the recipes
+
+1. `python3 tools/fetch-ci.py ci` downloads every libretro project's
+   `.gitlab-ci.yml` (slowly: git.libretro.com rate-limits).
+2. `ruby tools/parse-ci.rb ci > jobs.jsonl` lists their iOS jobs.
+3. `ruby tools/gen-recipes.rb jobs.jsonl tools/ios-cores.txt recipes`
+   rewrites the recipes and prints each core's repository and branch; pin
+   each branch to its commit with `git ls-remote` for `cores.txt`.
+
+Cores with no iOS job in libretro's GitLab (scummvm, azahar, hatari,
+hatari2014, emuscv, snes9x2005, vice_xcbm2, vice_xcbm5x0) have recipes
+written by hand; check `git diff recipes/` after regenerating.
 
 ## Adding a core
 
 1. Add a line to `cores.txt` (full commit hash, so builds are reproducible).
-2. `tools/make-patch.sh <core>`: writes `patches/<core>.patch` from the
-   core's own `tvos-arm64` block (xrOS SDK, `_visionos` target name,
-   `-mtargetos=xros26.0` in place of the tvOS minimum version).
-   **Read the patch**: the generator copies the tvOS block, so anything
-   tvOS-specific in it comes along.
+2. Write `recipes/<core>.sh`: the commands that build it for iOS.
 3. `scripts/build-core.sh <core>` locally, then commit.
 
-Cores that use OpenGL ES cannot run on visionOS (it has no GLES). Build them
-without their GL renderer, or wait for Vulkan through MoltenVK.
+visionOS has no OpenGL ES, so a core that needs it fails to link unless its
+recipe turns the GL renderer off.
 
-Requires Xcode 26 or later with the visionOS SDK.
+Requires Xcode 26 or later with the visionOS SDK; Rust cores need a nightly
+toolchain with `rust-src`.
 
 ## Licences
 

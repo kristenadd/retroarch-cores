@@ -4,6 +4,12 @@
 #   out/<name>_libretro_visionos.dylib.zip        (the dylib at the zip's root)
 #   out/<name>_libretro_visionos.dylib.dSYM.zip   (its dSYM bundle)
 #
+# recipes/<name>.sh is the core's iOS build from libretro's CI (its job's
+# variables and script), run in the core's checkout with toolchain/ in
+# front of the iOS compilers and SDK, so it builds for visionOS. It may
+# call visionos_cmake or visionos_cargo, below, for the CMake and Rust
+# templates. patches/<name>.patch, if there is one, is applied first.
+#
 # usage: scripts/build-core.sh <name>
 # env:   WORK (default ./work), OUT (default ./out), XROS_MIN (default 26.0),
 #        JOBS (default: CPU count)
@@ -12,7 +18,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-$ROOT/work}"
 OUT="${OUT:-$ROOT/out}"
-XROS_MIN="${XROS_MIN:-26.0}"
+export XROS_MIN="${XROS_MIN:-26.0}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu)}"
 name="$1"
 
@@ -21,7 +27,9 @@ if [ -z "$line" ] ; then
     echo "error: $name is not in cores.txt" >&2
     exit 1
 fi
-read -r _ repo ref makefile <<<"$line"
+read -r _ repo ref _ <<<"$line"
+recipe="$ROOT/recipes/$name.sh"
+[ -f "$recipe" ] || { echo "error: recipes/$name.sh is missing" >&2; exit 1; }
 
 src="$WORK/$name"
 mkdir -p "$WORK" "$OUT"
@@ -31,38 +39,76 @@ if [ ! -d "$src/.git" ] ; then
 fi
 git -C "$src" fetch -q --depth 1 origin "$ref"
 git -C "$src" checkout -q --force FETCH_HEAD
-git -C "$src" clean -qfdx
-git -C "$src" submodule update -q --init --recursive --depth 1
+git -C "$src" clean -qffdx
+git -C "$src" submodule update -q --init --recursive --depth 1 ||
+    git -C "$src" submodule update -q --init --recursive
 
-if ! grep -q 'visionos-arm64' "$src/$makefile" ; then
-    patch="$ROOT/patches/$name.patch"
-    if [ ! -f "$patch" ] ; then
-        echo "error: $makefile has no visionos-arm64 platform and patches/$name.patch is missing" >&2
-        echo "       make one with: tools/make-patch.sh $name" >&2
-        exit 1
-    fi
-    git -C "$src" apply "$patch"
+if [ -f "$ROOT/patches/$name.patch" ] ; then
+    git -C "$src" apply "$ROOT/patches/$name.patch"
 fi
 
-dir=$(dirname "$src/$makefile")
-mk=$(basename "$makefile")
-dylib="${name}_libretro_visionos.dylib"
+# The .libretro-ios-cmake-arm64 template, for visionOS: CMake takes an xrOS
+# SDK only as visionOS, and IOS=ON keeps a core's iOS branches.
+visionos_cmake() {
+    local build="build/visionos" flags="${CMAKE_ADDL_COMP_FLAGS:--DIOS}"
+    local -a core_args
+    eval "core_args=(${CORE_ARGS:-})"
+    cmake -G "Unix Makefiles" \
+        -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
+        -DIOS=ON \
+        -DCMAKE_SYSTEM_NAME=visionOS \
+        -DCMAKE_SYSTEM_PROCESSOR=arm64 \
+        -DCMAKE_OSX_ARCHITECTURES=arm64 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="$XROS_MIN" \
+        -DCMAKE_OSX_SYSROOT="$XROS_SDK" \
+        -DCMAKE_C_COMPILER="$SHIMBIN/clang" \
+        -DCMAKE_CXX_COMPILER="$SHIMBIN/clang++" \
+        ${core_args[@]+"${core_args[@]}"} \
+        -S "${CMAKE_SOURCE_ROOT:-.}" -B "$build"
+    cmake --build "$build" --target "${CORENAME}_libretro" --config RelWithDebInfo -- -j"$NUMPROC"
+}
 
-make -C "$dir" -f "$mk" platform=visionos-arm64 -j"$JOBS"
+# The Rust iOS template: aarch64-apple-visionos is a tier 3 target, so
+# the standard library is built too.
+visionos_cargo() {
+    SDKROOT="$XROS_SDK" XROS_DEPLOYMENT_TARGET="$XROS_MIN" \
+        cargo +nightly build --release \
+        -Z build-std=std,panic_abort --target aarch64-apple-visionos
+}
 
-built="$dir/$dylib"
-if [ ! -f "$built" ] ; then
-    echo "error: the build did not produce $dylib in $dir" >&2
-    ls "$dir"/*.dylib >&2 || true
+(
+    cd "$src"
+    export CORENAME="$name" NUMPROC="$JOBS" WORK
+    source "$ROOT/toolchain/env.sh"
+    set -x
+    source "$recipe"
+)
+
+# What the recipe made: the iOS name, the visionOS one, a CMake or cargo build's.
+built=""
+for n in "${name}_libretro_ios.dylib" "${name}_libretro_visionos.dylib" \
+         "${name}_libretro.dylib" "lib${name}.dylib" ; do
+    built=$(find "$src" -name "$n" -type f -not -path '*/deps/*' -not -name '*.dSYM' 2>/dev/null | head -1)
+    [ -n "$built" ] && break
+done
+if [ -z "$built" ] ; then
+    built=$(find "$src/target/aarch64-apple-visionos/release" -maxdepth 1 -name 'lib*.dylib' 2>/dev/null | head -1 || true)
+fi
+if [ ! -f "${built:-}" ] ; then
+    echo "error: the build did not produce ${name}'s dylib" >&2
     exit 1
 fi
 
+dylib="${name}_libretro_visionos.dylib"
+
 # What RetroArch's make-frameworks.sh and the App Store need.
-build=$(vtool -show-build "$built")
-echo "$build" | grep -q 'platform VISIONOS' ||
-    { echo "error: $dylib is not tagged for visionOS:" >&2; echo "$build" >&2; exit 1; }
-echo "$build" | grep -Eq "minos ${XROS_MIN}\$" ||
-    { echo "error: $dylib minimum OS is not $XROS_MIN:" >&2; echo "$build" >&2; exit 1; }
+info=$(vtool -show-build "$built")
+echo "$info" | grep -q 'platform VISIONOS' ||
+    { echo "error: $dylib is not tagged for visionOS:" >&2; echo "$info" >&2; exit 1; }
+echo "$info" | grep -Eq "minos ${XROS_MIN}\$" ||
+    { echo "error: $dylib minimum OS is not $XROS_MIN:" >&2; echo "$info" >&2; exit 1; }
 cryptid=$(otool -l "$built" | awk '/cmd LC_ENCRYPTION_INFO/ { f = 1 } f && $1 == "cryptid" { print $2; exit }')
 [ "$cryptid" = "0" ] ||
     { echo "error: $dylib has no unencrypted LC_ENCRYPTION_INFO_64 (App Store uploads need one)" >&2; exit 1; }

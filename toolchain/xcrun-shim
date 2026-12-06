@@ -1,0 +1,30 @@
+#!/bin/bash
+# xcrun and xcodebuild for an iOS recipe: the iphoneos SDK is the xrOS one,
+# and the compilers found are the shims beside this file.
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+name="$(basename "$0")"
+args=()
+find=0
+for a in "$@" ; do
+    case "$a" in
+        iphoneos|iphoneos[0-9]*) a=xros ;;
+        appletvos|appletvos[0-9]*) a=xros ;;
+    esac
+    args+=("$a")
+done
+if [ "$name" = xcrun ] ; then
+    for ((i = 0; i < ${#args[@]}; i++)) ; do
+        case "${args[$i]}" in
+            -f|-find|--find)
+                t="${args[$((i + 1))]:-}"
+                case "$t" in
+                    clang|clang++|cc|c++|gcc|g++) echo "$here/$t" ; exit 0 ;;
+                esac ;;
+            clang|clang++|cc|c++|gcc|g++)
+                exec "$here/${args[$i]}" "${args[@]:$((i + 1))}" ;;
+        esac
+    done
+    exec "$XCRUN_REAL" "${args[@]}"
+fi
+exec "$XCODEBUILD_REAL" "${args[@]}"

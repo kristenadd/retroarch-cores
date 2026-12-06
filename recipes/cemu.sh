@@ -1,0 +1,14 @@
+# from libretro/cemu-libretro .gitlab-ci.yml, job libretro-build-ios-arm64 (cmake)
+export MAKEFILE="Makefile"
+export MAKEFILE_PATH="."
+export GIT_SUBMODULE_STRATEGY="recursive"
+export EXTRA_PATH="../../bin"
+export CORE_ARGS="-DENABLE_LIBRETRO=ON -DENABLE_BLUEZ=OFF -DENABLE_FERAL_GAMEMODE=OFF -DENABLE_OPENGL=OFF -DENABLE_VULKAN=OFF -DENABLE_METAL=ON -DENABLE_DISCORD_RPC=OFF -DENABLE_WXWIDGETS=OFF -DCMAKE_MACOSX_BUNDLE=OFF -DVCPKG_TARGET_TRIPLET=arm64-ios"
+export CC="gcc-12"
+export CXX="g++-12"
+export VCPKG_FORCE_SYSTEM_BINARIES="1"
+export VCPKG_DEFAULT_BINARY_CACHE="$CI_PROJECT_DIR/vcpkg-cache"
+export IOS_MINVER="13.4"
+export MINVER="13.4"
+export VCPKG_DEFAULT_TRIPLET="arm64-ios"
+visionos_cmake
