@@ -198,3 +198,7 @@ x16emu                       https://git.libretro.com/libretro/x16emu-libretro.g
 xrick                        https://git.libretro.com/libretro/xrick-libretro.git           fcfde3623a04b4e986548e06d46630fcd0bd1e18  make
 yabause                      https://git.libretro.com/libretro/yabause.git                  8926b0c6c347f8c5c755911ddb0ac695420ffbf8  make
 ymir                         https://git.libretro.com/libretro/emir.git                     8174cbbeea4070654841cdd4604361b3eee8fdd1  cmake
+hbmame                       https://git.libretro.com/libretro/hbmame-libretro.git          840eeef5ee0fd75dab62c90bf25789b898f3dba3  make
+mame                         https://git.libretro.com/libretro/mame.git                     cbcc82810e126c0fdb6fbae4ecef66bf71ff3dde  make
+mame2010                     https://git.libretro.com/libretro/mame2010-libretro.git        16a9093cf0fded4895c035e7fb01e88f38eaf08d  make
+mame2016                     https://git.libretro.com/libretro/mame2016-libretro.git        ae07c2f88ff2482ba9f50ffc8c9e7e6fbfe97d0a  make

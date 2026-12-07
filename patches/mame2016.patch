@@ -1,0 +1,26 @@
+diff --git a/3rdparty/lua/src/loslib.c b/3rdparty/lua/src/loslib.c
+index 292c3d6c..414db197 100644
+--- a/3rdparty/lua/src/loslib.c
++++ b/3rdparty/lua/src/loslib.c
+@@ -132,7 +132,7 @@ static time_t l_checktime (lua_State *L, int arg) {
+ 
+ 
+ static int os_execute (lua_State *L) {
+-#if defined(__APPLE__) && (TARGET_OS_IOS || TARGET_OS_TV)
++#if defined(__APPLE__) && TARGET_OS_IPHONE
+   /* system() is unavailable on iOS and tvOS */
+   lua_pushboolean(L, 0);
+   return 1;
+diff --git a/src/osd/retro/libretro.cpp b/src/osd/retro/libretro.cpp
+index d75c12c0..a8ecc19b 100755
+--- a/src/osd/retro/libretro.cpp
++++ b/src/osd/retro/libretro.cpp
+@@ -745,7 +745,7 @@ void retro_frame_draw_enable(bool enable)
+ 
+ #if defined(__APPLE__)
+ #include <TargetConditionals.h>
+-#if TARGET_OS_IOS || TARGET_OS_TV
++#if TARGET_OS_IPHONE
+ // clang rewrites the backwards search in src/lib/util/plaparse.cpp into a call
+ // to memrchr, and neither iOS nor tvOS has that symbol at the deployment
+ // targets we build for: "Undefined symbols for architecture arm64: _memrchr".

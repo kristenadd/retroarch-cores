@@ -1,0 +1,52 @@
+diff --git a/3rdparty/bgfx/src/config.h b/3rdparty/bgfx/src/config.h
+index a492f000..e313acf2 100644
+--- a/3rdparty/bgfx/src/config.h
++++ b/3rdparty/bgfx/src/config.h
+@@ -105,7 +105,7 @@
+ #		define BGFX_CONFIG_RENDERER_OPENGLES (0 \
+ 					|| BX_PLATFORM_ANDROID      \
+ 					|| BX_PLATFORM_EMSCRIPTEN   \
+-					|| BX_PLATFORM_IOS          \
++					|| (BX_PLATFORM_IOS && !BX_PLATFORM_VISIONOS) \
+ 					|| BX_PLATFORM_RPI          \
+ 					|| BX_PLATFORM_NX           \
+ 					? BGFX_CONFIG_RENDERER_OPENGLES_MIN_VERSION : 0)
+diff --git a/3rdparty/bx/include/bx/platform.h b/3rdparty/bx/include/bx/platform.h
+index e1f507da..bcab6bc3 100644
+--- a/3rdparty/bx/include/bx/platform.h
++++ b/3rdparty/bx/include/bx/platform.h
+@@ -54,6 +54,7 @@
+ #define BX_PLATFORM_HAIKU      0
+ #define BX_PLATFORM_HURD       0
+ #define BX_PLATFORM_IOS        0
++#define BX_PLATFORM_VISIONOS   0
+ #define BX_PLATFORM_LINUX      0
+ #define BX_PLATFORM_NX         0
+ #define BX_PLATFORM_OSX        0
+@@ -197,6 +198,13 @@
+ 	|| defined(__ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__)
+ #	undef  BX_PLATFORM_IOS
+ #	define BX_PLATFORM_IOS 1
++#elif defined(__APPLE__) && defined(__ENVIRONMENT_OS_VERSION_MIN_REQUIRED__) \
++	&& !defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
++// visionOS: iOS, but without OpenGL ES
++#	undef  BX_PLATFORM_IOS
++#	define BX_PLATFORM_IOS 1
++#	undef  BX_PLATFORM_VISIONOS
++#	define BX_PLATFORM_VISIONOS 1
+ #elif defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
+ #	undef  BX_PLATFORM_OSX
+ #	define BX_PLATFORM_OSX __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__
+diff --git a/3rdparty/lua/src/loslib.c b/3rdparty/lua/src/loslib.c
+index f0c503b2..294a3104 100644
+--- a/3rdparty/lua/src/loslib.c
++++ b/3rdparty/lua/src/loslib.c
+@@ -144,7 +144,7 @@
+ 
+ 
+ static int os_execute (lua_State *L) {
+-  #if defined(__APPLE__) && (TARGET_OS_IOS || TARGET_OS_WATCH || TARGET_OS_TV)
++  #if defined(__APPLE__) && TARGET_OS_IPHONE
+   // Calling system() is not allowed on iOS
+   return 1;
+   #else
